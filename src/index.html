@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Seat Booking System</title>
+  <style>
+    body { font-family: Arial, sans-serif; padding: 20px; }
+    h1 { color: #333; }
+    .seat {
+      display: inline-block;
+      margin: 5px;
+      padding: 10px 15px;
+      border-radius: 6px;
+      border: 1px solid #999;
+      cursor: pointer;
+    }
+    .available { background: #d4edda; }
+    .locked { background: #fff3cd; }
+    .booked { background: #f8d7da; cursor: not-allowed; }
+  </style>
+</head>
+<body>
+  <h1>🎟️ Seat Booking System</h1>
+  <div id="seats"></div>
+  <p id="message"></p>
+
+  <script>
+    const seatsDiv = document.getElementById('seats');
+    const messageP = document.getElementById('message');
+
+    async function loadSeats() {
+      const res = await fetch('/api/seats');
+      const data = await res.json();
+      seatsDiv.innerHTML = '';
+      for (let id in data) {
+        const seat = document.createElement('div');
+        seat.className = 'seat ' + data[id].status;
+        seat.innerText = `Seat ${id} (${data[id].status})`;
+        seat.onclick = () => handleSeatClick(id, data[id].status);
+        seatsDiv.appendChild(seat);
+      }
+    }
+
+    async function handleSeatClick(id, status) {
+      if (status === 'available') {
+        const res = await fetch(`/api/lock/${id}`, { method: 'POST' });
+        const msg = await res.json();
+        messageP.innerText = msg.message;
+      } else if (status === 'locked') {
+        const res = await fetch(`/api/confirm/${id}`, { method: 'POST' });
+        const msg = await res.json();
+        messageP.innerText = msg.message;
+      } else {
+        messageP.innerText = '❌ Seat already booked!';
+      }
+      loadSeats();
+    }
+
+    // Load seats initially
+    loadSeats();
+  </script>
+</body>
+</html>
